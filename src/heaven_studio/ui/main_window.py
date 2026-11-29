@@ -1,18 +1,22 @@
 
-"""Main application window."""
+"""Main application window and page navigation."""
 
 from pathlib import Path
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QMainWindow,
     QWidget,
+    QHBoxLayout,
     QVBoxLayout,
     QLabel,
     QStatusBar,
+    QStackedWidget,
+    QScrollArea,
 )
 
 from heaven_studio import __app_name__, __version__
+from heaven_studio.ui.sidebar import Sidebar, NAVIGATION
+from heaven_studio.ui.dashboard import Dashboard
 
 
 class MainWindow(QMainWindow):
@@ -24,8 +28,10 @@ class MainWindow(QMainWindow):
             f"{__app_name__} — v{__version__}"
         )
 
-        self.resize(1280, 800)
+        self.resize(1280, 850)
         self.setMinimumSize(960, 600)
+
+        self.pages = {}
 
         self.load_theme()
         self.setup_ui()
@@ -44,40 +50,105 @@ class MainWindow(QMainWindow):
             )
 
     def setup_ui(self):
-        central_widget = QWidget()
-        layout = QVBoxLayout(central_widget)
 
-        title = QLabel("HEAVEN STUDIO")
-        title.setObjectName("mainTitle")
-        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        central = QWidget()
+        layout = QHBoxLayout(central)
 
-        subtitle = QLabel(
-            "Translate. Edit. Create."
-        )
-        subtitle.setObjectName("subtitle")
-        subtitle.setAlignment(
-            Qt.AlignmentFlag.AlignCenter
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+
+        self.sidebar = Sidebar()
+        self.sidebar.page_changed.connect(self.open_page)
+
+        self.stack = QStackedWidget()
+
+        dashboard = Dashboard()
+        dashboard.page_requested.connect(self.open_page)
+
+        self.add_page("Dashboard", dashboard)
+
+        for name, description in NAVIGATION.items():
+
+            if name == "Dashboard":
+                continue
+
+            page = self.create_placeholder(
+                name,
+                description,
+            )
+
+            self.add_page(name, page)
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(self.sidebar)
+
+        scroll.setFixedWidth(240)
+        scroll.setHorizontalScrollBarPolicy(
+            self.sidebar_scroll_policy()
         )
 
-        description = QLabel(
-            "Professional Subtitle Workspace"
-        )
-        description.setObjectName("description")
-        description.setAlignment(
-            Qt.AlignmentFlag.AlignCenter
-        )
+        layout.addWidget(scroll)
+        layout.addWidget(self.stack, 1)
 
-        layout.addStretch()
+        self.setCentralWidget(central)
+
+        self.status = QStatusBar()
+        self.setStatusBar(self.status)
+
+        self.open_page("Dashboard")
+
+    def sidebar_scroll_policy(self):
+        from PySide6.QtCore import Qt
+        return Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+
+    def add_page(self, name, widget):
+
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(widget)
+
+        self.pages[name] = scroll
+        self.stack.addWidget(scroll)
+
+    def create_placeholder(self, name, description):
+
+        page = QWidget()
+        layout = QVBoxLayout(page)
+
+        layout.setContentsMargins(30, 24, 30, 24)
+
+        title = QLabel(name)
+        title.setObjectName("pageTitle")
+
+        subtitle = QLabel(description)
+        subtitle.setObjectName("mutedText")
+
+        message = QLabel(
+            "This module is under development."
+        )
+        message.setObjectName("developmentLabel")
+
         layout.addWidget(title)
         layout.addWidget(subtitle)
-        layout.addWidget(description)
+        layout.addSpacing(30)
+        layout.addWidget(message)
         layout.addStretch()
 
-        self.setCentralWidget(central_widget)
+        return page
 
-        status_bar = QStatusBar()
-        status_bar.showMessage(
-            f"Ready | Heaven Studio v{__version__}"
+    def open_page(self, name):
+
+        if name not in self.pages:
+            return
+
+        self.stack.setCurrentWidget(
+            self.pages[name]
         )
 
-        self.setStatusBar(status_bar)
+        self.sidebar.select_page(name)
+
+        self.status.showMessage(
+            f"Ready  |  {name}  |  Local Mode"
+            f"  |  v{__version__}"
+        )
