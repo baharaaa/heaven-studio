@@ -1,0 +1,65 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Build outputs
+build/
+dist/
+*.exe
+*.msi
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# IDE settings
+.vscode/
+.idea/
+
+# Secrets and API keys
+.env
+.env.*
+!.env.example
+secrets.json
+api_keys.json
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Logs and temporary files
+*.log
+*.tmp
+temp/
+cache/
+
+# Downloaded AI models
+models/
+*.safetensors
+*.onnx
+*.gguf
+
+# Local user projects
+workspace/
+user_data/
+
+# Media files
+*.mp4
+*.mkv
+*.avi
+*.mov
+*.mp3
+*.wav
+
+# Operating system files
+Thumbs.db
+Desktop.ini
+.DS_Store
